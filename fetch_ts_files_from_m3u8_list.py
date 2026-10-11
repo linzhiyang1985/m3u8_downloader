@@ -157,7 +157,7 @@ def backup_command(m3u8_url, local_dir, start_index=0, end_skip_count=0):
             f.write(f'cd {('..' + os.sep) * len(relative_path.parts)}'[:-1] + os.linesep)
         f.write(command + os.linesep)
 
-def download_m3u8(m3u8_url, local_dir, start_index=0, end_skip_count=0):
+def download_m3u8(m3u8_url, local_dir, start_index=0, end_skip_count=0, log_method=None):
     file_names_in_order, enc_key, iv, home_url = prepare_m3u8_file_content(m3u8_url, local_dir)
     
     os.makedirs(local_dir, exist_ok=True)
@@ -180,7 +180,10 @@ def download_m3u8(m3u8_url, local_dir, start_index=0, end_skip_count=0):
                     t = Thread(target=download_ts_file, args=(file_url, local_file_path, enc_key, iv))
                     t.start()
                     threads.append(t)
-                    print(f'Downloading segment {segment_index + 1}/{total_segments}')
+                    msg = f'Downloading {local_file_path}, segment {segment_index + 1}/{total_segments}'
+                    print(msg)
+                    if log_method:
+                        log_method(msg)
                 except requests.exceptions.ConnectionError:
                     print(f'Connection error: {file_url}')
                     time.sleep(3)
