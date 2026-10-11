@@ -24,13 +24,13 @@ class M3u8Downloader:
         self.cache2 = ''
         # 表格数据行，等价于 toga Table 的 data: [[num, title, m3u8_url], ...]
         self.m3u8_list = []
-        self._activate_download_thread_()
+        # self._activate_download_thread_()
 
     def _activate_download_thread_(self):
         FLAGS['stop'] = False
         self.downloading = False
         self.exit_flag = False
-        self.download_thread = Thread(target=self.download_thread_method)
+        self.download_thread = Thread(target=self.download_thread_method, daemon=True)
         self.download_thread.start()
 
     ###### helpers ######
@@ -169,6 +169,7 @@ class M3u8Downloader:
             self._append_log_(f'<<< Prepared m3u8 {local_dir}')
 
         ### Download ###
+        self._activate_download_thread_()
         self.downloading = True
         ######
 
@@ -187,7 +188,8 @@ class M3u8Downloader:
                         self._append_log_(f">>> Downloading {local_dir}")
                         download_m3u8(url, local_dir,
                                       int(self.window['-FRAG-'].get()),
-                                      int(self.window['-SKIP-'].get()))
+                                      int(self.window['-SKIP-'].get()),
+                                      self._append_log_)
                         done_count += 1
                         if FLAGS['stop']:
                             self._append_log_(f"<<< Stopped download of {local_dir} ({done_count}/{total})")
@@ -195,6 +197,8 @@ class M3u8Downloader:
                         else:
                             self._append_log_(f"<<< Downloaded {local_dir} ({done_count}/{total})")
                             self.url_dir_pairs.remove((url, local_dir))
+                    except RuntimeError as ex:
+                        return #RuntimeError('main thread is not in main loop')
                     except Exception as ex:
                         print(f"Error downloading {local_dir}: {ex}")
                         continue
@@ -204,13 +208,15 @@ class M3u8Downloader:
                     break
             else:
                 time.sleep(1)
+        print('!!! download thread exited !!!')
 
     def stop_download_handler(self):
         FLAGS['stop'] = True
         self.downloading = False
+        self.exit_flag = True
         self.url_dir_pairs.clear()
-        self.download_thread.join()
-        self._activate_download_thread_()
+        # self.download_thread.join()
+        # self._activate_download_thread_()
 
     def clear_log_handler(self):
         self.window['-LOG-'].update("<Download Log>\n")
@@ -235,7 +241,6 @@ class M3u8Downloader:
                 except Exception as ex:
                     print(ex)
                     continue
-            self._refresh_table_()
         else:
             self.window['-HTML-'].update('')
             self.window['-START-NUM-'].update(value='1')
@@ -243,7 +248,8 @@ class M3u8Downloader:
             self.window['-FRAG-'].update('0')
             self.window['-SKIP-'].update('0')
             self.m3u8_list.clear()
-            self._refresh_table_()
+        
+        self._refresh_table_()
 
     def save_settings(self):
         config = configparser.ConfigParser()
