@@ -62,6 +62,13 @@ class M3u8Downloader(App):
         self.download_thread = Thread(target=self.download_thread_method)
         self.download_thread.start()
 
+    def main_loop(self):
+        # while True:
+        #     self.main_window.refresh()
+        #     time.sleep(1)
+        # super().main_loop()
+        pass
+
     def clear_start_html_handler(self, widget):
         self.html_input.value = ""
 
@@ -195,14 +202,14 @@ class M3u8Downloader(App):
                 while self.url_dir_pairs:
                     try:
                         url, path = self.url_dir_pairs[0]
-                        self.download_log.value += f">>> Downloading {path}\n"
+                        #self.download_log.value += f">>> Downloading {path}\n"
                         download_m3u8(url, path, int(self.start_fragment_index_input.value), int(self.skip_count_input.value))
                         done_count += 1
                         if FLAGS['stop']:
-                            self.download_log.value += f"<<< Stopped download of {path} ({done_count}/{total})\n"
+                            #self.download_log.value += f"<<< Stopped download of {path} ({done_count}/{total})\n"
                             break
                         else:
-                            self.download_log.value += f"<<< Downloaded {path} ({done_count}/{total})\n"
+                            #self.download_log.value += f"<<< Downloaded {path} ({done_count}/{total})\n"
                             self.url_dir_pairs.remove((url, path))
                     except Exception as ex:
                         print(f"Error downloading {path}: {ex}")
@@ -263,7 +270,7 @@ class M3u8Downloader(App):
         config.add_section('M3u8')
         m3u8_list = self.get_m3u8_list()
         for num, title, m3u8_url in m3u8_list:
-            config.set('M3u8', num, f'{title},{m3u8_url}')
+            config.set('M3u8', num, f'{title},{m3u8_url}'.replace('%', '%%'))
         
         with open('settings.ini', 'w', encoding='utf-8') as f:
             config.write(f)
