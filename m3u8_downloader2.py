@@ -264,7 +264,7 @@ class M3u8Downloader:
         config.add_section('M3u8')
         m3u8_list = self.get_m3u8_list()
         for num, title, m3u8_url in m3u8_list:
-            config.set('M3u8', num, f'{title},{m3u8_url}')
+            config.set('M3u8', num, f'{title},{m3u8_url}'.replace('%', '%%'))
 
         with open('settings.ini', 'w', encoding='utf-8') as f:
             config.write(f)
