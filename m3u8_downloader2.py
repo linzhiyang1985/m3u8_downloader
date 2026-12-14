@@ -68,7 +68,7 @@ class M3u8Downloader:
             print(title)
             print(link_next)
             print(m3u8_url)
-            self.m3u8_list.append([f"{(len(self.m3u8_list) + start_num):02d}", title, m3u8_url])
+            self.m3u8_list.append([f"{(len(self.m3u8_list) + start_num):02d}", title, m3u8_url, page_url])
             if link_next:
                 page_url = link_next
                 self.window['-HTML-'].update(page_url)
@@ -87,7 +87,7 @@ class M3u8Downloader:
         self.save_settings()
 
     def get_m3u8_list(self):
-        m3u8_list = [(row[0], row[1], row[2]) for row in self.m3u8_list]
+        m3u8_list = [(row[0], row[1], row[2], row[3]) for row in self.m3u8_list]
         return m3u8_list
 
     def copy_handler(self):
@@ -112,8 +112,8 @@ class M3u8Downloader:
             if format_as_str:
                 #self.m3u8_list.clear()
                 m3u8_list = [tuple(item.split(',')) for item in format_as_str.splitlines()]
-                for num, title, m3u8_url in m3u8_list:
-                    self.m3u8_list.append([num, title, m3u8_url])
+                for num, title, m3u8_url, page_url in m3u8_list:
+                    self.m3u8_list.append([num, title, m3u8_url, page_url])
                 self._refresh_table_()
         except Exception as ex:
             print(ex)
@@ -156,16 +156,16 @@ class M3u8Downloader:
 
         self.url_dir_pairs.clear()
         sep = '/' if root_folder else ''
-        for num, _, m3u8_url in m3u8_list:
-            self.url_dir_pairs.append((m3u8_url, f'{root_folder}{sep}{num}'))
+        for num, _, m3u8_url, page_url in m3u8_list:
+            self.url_dir_pairs.append((m3u8_url, f'{root_folder}{sep}{num}', page_url))
         ######
 
         ### batch parse m3u8 ###
-        for url, local_dir in self.url_dir_pairs:
+        for m3u8_url, local_dir, page_url in self.url_dir_pairs:
             self._append_log_(f'>>> Preparing m3u8 {local_dir}')
-            backup_command(url, local_dir, self.window['-FRAG-'].get(), self.window['-SKIP-'].get())
+            backup_command(m3u8_url, local_dir, self.window['-FRAG-'].get(), self.window['-SKIP-'].get())
             if not path.exists(path.join(local_dir, 'm3u8.txt')):
-                get_m3u8_file_content(url, local_dir)
+                get_m3u8_file_content(page_url, m3u8_url, local_dir)
             self._append_log_(f'<<< Prepared m3u8 {local_dir}')
 
         ### Download ###
@@ -184,7 +184,7 @@ class M3u8Downloader:
                 done_count = 0
                 while self.url_dir_pairs:
                     try:
-                        url, local_dir = self.url_dir_pairs[0]
+                        url, local_dir, page_url = self.url_dir_pairs[0]
                         self._append_log_(f">>> Downloading {local_dir}")
                         download_m3u8(url, local_dir,
                                       int(self.window['-FRAG-'].get()),
@@ -196,7 +196,7 @@ class M3u8Downloader:
                             break
                         else:
                             self._append_log_(f"<<< Downloaded {local_dir} ({done_count}/{total})")
-                            self.url_dir_pairs.remove((url, local_dir))
+                            self.url_dir_pairs.remove((url, local_dir, page_url))
                     except RuntimeError as ex:
                         return #RuntimeError('main thread is not in main loop')
                     except Exception as ex:
@@ -236,8 +236,8 @@ class M3u8Downloader:
 
             for num in config.options('M3u8'):
                 try:
-                    title, m3u8_url = config.get('M3u8', num).split(',')
-                    self.m3u8_list.append([num, title, m3u8_url])
+                    title, m3u8_url, page_url = config.get('M3u8', num).split(',')
+                    self.m3u8_list.append([num, title, m3u8_url, page_url])
                 except Exception as ex:
                     print(ex)
                     continue
@@ -263,8 +263,8 @@ class M3u8Downloader:
 
         config.add_section('M3u8')
         m3u8_list = self.get_m3u8_list()
-        for num, title, m3u8_url in m3u8_list:
-            config.set('M3u8', num, f'{title},{m3u8_url}'.replace('%', '%%'))
+        for num, title, m3u8_url, page_url in m3u8_list:
+            config.set('M3u8', num, f'{title},{m3u8_url.replace('%', '%%')},{page_url.replace('%', '%%')}')
 
         with open('settings.ini', 'w', encoding='utf-8') as f:
             config.write(f)
@@ -302,7 +302,7 @@ class M3u8Downloader:
              sg.Radio('Cache1', key='-RD-CACHE1-', group_id='copy_target', enable_events=True),
              sg.Radio('Cache2', key='-RD-CACHE2-', group_id='copy_target', enable_events=True)],
             [sg.Button("Clear", key='-BTN-CLEAR-', size=(8, 1))],
-            [sg.Table(values=[], headings=['Num', 'Title', 'M3u8 Url'],
+            [sg.Table(values=[], headings=['Num', 'Title', 'M3u8 Url', 'Page Url'],
                       key='-TABLE-', enable_events=True,
                       auto_size_columns=True,
                       justification='left',
