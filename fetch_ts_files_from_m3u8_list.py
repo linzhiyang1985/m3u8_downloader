@@ -61,11 +61,11 @@ def correct_download_link(segment_index, home_url, original_file_name, seg_str_l
 
     return file_url, local_file_path
 
-def get_m3u8_file_content(url, save_path=''):
+def get_m3u8_file_content(page_url, m3u8_url, save_path=''):
     global HEADERS
 
     content = '.m3u8'
-    new_url = url
+    new_url = m3u8_url
 
     while new_url:
         response = requests.get(new_url, headers=HEADERS)
@@ -85,7 +85,7 @@ def get_m3u8_file_content(url, save_path=''):
     if content and '.m3u8' not in content and save_path:
         os.makedirs(save_path, exist_ok=True)
         with open(os.path.join(save_path, 'm3u8.txt'), 'w') as fp:
-            fp.writelines([home_url+os.linesep, content])
+            fp.writelines([home_url+os.linesep, '#'+page_url+os.linesep, content])
 
     return home_url, content
 
