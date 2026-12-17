@@ -27,11 +27,15 @@ def get_title(page_text):
 
 
 session = requests.Session()
-session.headers.update({'User-Agent': r'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36'})
+session.headers.update({
+    'User-Agent': r'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36',
+    'Referer': '',
+})
 
 def get_m3u8_and_next_page(host, url):
     global session
 
+    session.headers.update({'Referer': url})
     response = session.get(url)
     if response.status_code >= 400:
         print(response.status_code)
