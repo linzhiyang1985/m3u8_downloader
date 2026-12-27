@@ -156,7 +156,7 @@ class M3u8Downloader:
 
         self.url_dir_pairs.clear()
         sep = '/' if root_folder else ''
-        for num, _, m3u8_url, page_url in m3u8_list:
+        for num, _, page_url, m3u8_url in m3u8_list:
             self.url_dir_pairs.append((m3u8_url, f'{root_folder}{sep}{num}', page_url))
         ######
 
