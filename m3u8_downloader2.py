@@ -68,7 +68,7 @@ class M3u8Downloader:
             print(title)
             print(link_next)
             print(m3u8_url)
-            self.m3u8_list.append([f"{(len(self.m3u8_list) + start_num):02d}", title, m3u8_url, page_url])
+            self.m3u8_list.append([f"{(len(self.m3u8_list) + start_num):02d}", page_url, title, m3u8_url])
             if link_next:
                 page_url = link_next
                 self.window['-HTML-'].update(page_url)
@@ -112,8 +112,8 @@ class M3u8Downloader:
             if format_as_str:
                 #self.m3u8_list.clear()
                 m3u8_list = [tuple(item.split(',')) for item in format_as_str.splitlines()]
-                for num, title, m3u8_url, page_url in m3u8_list:
-                    self.m3u8_list.append([num, title, m3u8_url, page_url])
+                for num, page_url, title, m3u8_url in m3u8_list:
+                    self.m3u8_list.append([num, page_url, title, m3u8_url])
                 self._refresh_table_()
         except Exception as ex:
             print(ex)
@@ -156,7 +156,7 @@ class M3u8Downloader:
 
         self.url_dir_pairs.clear()
         sep = '/' if root_folder else ''
-        for num, _, m3u8_url, page_url in m3u8_list:
+        for num, page_url, _, m3u8_url in m3u8_list:
             self.url_dir_pairs.append((m3u8_url, f'{root_folder}{sep}{num}', page_url))
         ######
 
@@ -236,8 +236,8 @@ class M3u8Downloader:
 
             for num in config.options('M3u8'):
                 try:
-                    title, m3u8_url, page_url = config.get('M3u8', num).split(',')
-                    self.m3u8_list.append([num, title, m3u8_url, page_url])
+                    page_url, title, m3u8_url = config.get('M3u8', num).split(',')
+                    self.m3u8_list.append([num, page_url, title, m3u8_url])
                 except Exception as ex:
                     print(ex)
                     continue
@@ -263,7 +263,7 @@ class M3u8Downloader:
 
         config.add_section('M3u8')
         m3u8_list = self.get_m3u8_list()
-        for num, title, m3u8_url, page_url in m3u8_list:
+        for num, page_url, title, m3u8_url in m3u8_list:
             config.set('M3u8', num, f'{title},{m3u8_url.replace('%', '%%')},{page_url.replace('%', '%%')}')
 
         with open('settings.ini', 'w', encoding='utf-8') as f:
