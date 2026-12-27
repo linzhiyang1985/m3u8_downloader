@@ -68,7 +68,7 @@ class M3u8Downloader:
             print(title)
             print(link_next)
             print(m3u8_url)
-            self.m3u8_list.append([f"{(len(self.m3u8_list) + start_num):02d}", page_url, title, m3u8_url])
+            self.m3u8_list.append([f"{(len(self.m3u8_list) + start_num):02d}", title, page_url, m3u8_url])
             if link_next:
                 page_url = link_next
                 self.window['-HTML-'].update(page_url)
@@ -92,7 +92,7 @@ class M3u8Downloader:
 
     def copy_handler(self):
         m3u8_list = self.get_m3u8_list()
-        format_to_str = "\n".join([",".join(item) for item in m3u8_list])
+        format_to_str = "\n".join([", ".join(item) for item in m3u8_list])
         # copy to clipboard
         if self.copy_paste_target == 'clipboard':
             pyperclip.copy(format_to_str)
@@ -111,9 +111,9 @@ class M3u8Downloader:
                 format_as_str = self.cache2
             if format_as_str:
                 #self.m3u8_list.clear()
-                m3u8_list = [tuple(item.split(',')) for item in format_as_str.splitlines()]
-                for num, page_url, title, m3u8_url in m3u8_list:
-                    self.m3u8_list.append([num, page_url, title, m3u8_url])
+                m3u8_list = [tuple(cell.strip() for cell in item.split(',')) for item in format_as_str.splitlines()]
+                for num, title, page_url, m3u8_url in m3u8_list:
+                    self.m3u8_list.append([num, title, page_url, m3u8_url])
                 self._refresh_table_()
         except Exception as ex:
             print(ex)
@@ -156,7 +156,7 @@ class M3u8Downloader:
 
         self.url_dir_pairs.clear()
         sep = '/' if root_folder else ''
-        for num, page_url, _, m3u8_url in m3u8_list:
+        for num, _, m3u8_url, page_url in m3u8_list:
             self.url_dir_pairs.append((m3u8_url, f'{root_folder}{sep}{num}', page_url))
         ######
 
@@ -236,8 +236,8 @@ class M3u8Downloader:
 
             for num in config.options('M3u8'):
                 try:
-                    page_url, title, m3u8_url = config.get('M3u8', num).split(',')
-                    self.m3u8_list.append([num, page_url, title, m3u8_url])
+                    title, page_url, m3u8_url = config.get('M3u8', num).split(', ')
+                    self.m3u8_list.append([num, title, page_url, m3u8_url])
                 except Exception as ex:
                     print(ex)
                     continue
@@ -263,15 +263,15 @@ class M3u8Downloader:
 
         config.add_section('M3u8')
         m3u8_list = self.get_m3u8_list()
-        for num, page_url, title, m3u8_url in m3u8_list:
-            config.set('M3u8', num, f'{title},{m3u8_url.replace('%', '%%')},{page_url.replace('%', '%%')}')
+        for num, title, page_url, m3u8_url in m3u8_list:
+            config.set('M3u8', num, f'{title}, {page_url.replace('%', '%%')}, {m3u8_url.replace('%', '%%')}')
 
         with open('settings.ini', 'w', encoding='utf-8') as f:
             config.write(f)
 
     def close_handler(self):
         self.save_settings()
-        if self.download_thread.is_alive():
+        if hasattr(self, 'download_thread') and self.download_thread.is_alive():
             FLAGS['stop'] = True
             self.downloading = False
             self.exit_flag = True
@@ -302,7 +302,7 @@ class M3u8Downloader:
              sg.Radio('Cache1', key='-RD-CACHE1-', group_id='copy_target', enable_events=True),
              sg.Radio('Cache2', key='-RD-CACHE2-', group_id='copy_target', enable_events=True)],
             [sg.Button("Clear", key='-BTN-CLEAR-', size=(8, 1))],
-            [sg.Table(values=[], headings=['Num', 'Title', 'M3u8 Url', 'Page Url'],
+            [sg.Table(values=[], headings=['Num', 'Title', 'Page Url', 'M3u8 Url'],
                       key='-TABLE-', enable_events=True,
                       auto_size_columns=True,
                       justification='left',
