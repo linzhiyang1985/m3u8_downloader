@@ -32,10 +32,16 @@ session.headers.update({
     'Referer': '',
 })
 
+header_config = {
+    'https://www.wfhchuang.com': {'Cookie': 'PHPSESSID=n5kfk2qmi88r9pkta1ar3qsvme; _antispider=verified'},
+}
+
 def get_m3u8_and_next_page(host, url):
-    global session
+    global session, header_config
 
     session.headers.update({'Referer': url})
+    session.headers.update(header_config.get(host, {}))
+    
     response = session.get(url)
     if response.status_code >= 400:
         print(response.status_code)
